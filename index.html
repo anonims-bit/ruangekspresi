@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kirim Pesan Anonim</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 min-h-screen flex items-center justify-center p-4 font-sans">
+
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+        <!-- Header Profil -->
+        <div class="bg-gray-900 text-white p-6 text-center">
+            <div class="w-16 h-16 bg-gradient-to-tr from-pink-500 to-yellow-500 rounded-full mx-auto mb-3 flex items-center justify-center text-2xl font-bold">
+                🤫
+            </div>
+            <h1 class="text-xl font-bold">@ruangekspresi.id</h1>
+            <p class="text-gray-400 text-sm mt-1">Kirim pesan rahasia atau jujur untukku. Identitasmu 100% aman!</p>
+        </div>
+
+        <!-- Form Kirim Pesan -->
+        <div class="p-6">
+            <form id="messageForm">
+                <textarea 
+                    id="messageInput" 
+                    rows="4" 
+                    class="w-full p-4 bg-gray-100 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none text-gray-800"
+                    placeholder="Tulis pesan rahasiamu di sini..."
+                    required
+                ></textarea>
+                
+                <button 
+                    type="submit" 
+                    id="submitBtn"
+                    class="w-full mt-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-3 px-4 rounded-xl transition duration-200 shadow-md"
+                >
+                    Kirim Pesan Anonim 🚀
+                </button>
+            </form>
+
+            <!-- Notifikasi Sukses -->
+            <div id="statusAlert" class="hidden mt-4 p-3 rounded-lg bg-green-100 text-green-700 text-sm text-center font-medium">
+                Pesan berhasil dikirim secara anonim!
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // GANTI DENGAN KONFIGURASI FIREBASE ANDA
+        const firebaseConfig = {
+             	apiKey: "AIzaSyAxTl9695aRLmXL5tBdrNCNihUHf4Sk_F4",
+  		authDomain: "ruang-ekspresi-92d2a.firebaseapp.com",
+  		databaseURL: "https://ruang-ekspresi-92d2a-default-rtdb.asia-southeast1.firebasedatabase.app",
+  		projectId: "ruang-ekspresi-92d2a",
+  		storageBucket: "ruang-ekspresi-92d2a.firebasestorage.app",
+  		messagingSenderId: "163165320905",
+  		appId: "1:163165320905:web:26ba844923fd911cb53f18",
+        };
+
+        // Inisialisasi Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const messagesCol = collection(db, "pesan_anonim");
+
+        const form = document.getElementById('messageForm');
+        const input = document.getElementById('messageInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusAlert = document.getElementById('statusAlert');
+        const messagesList = document.getElementById('messagesList');
+
+        // 1. Fungsi Mengirim Pesan
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = input.value.trim();
+            if (!text) return;
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Mengirim...";
+
+            try {
+                await addDoc(messagesCol, {
+                    isi: text,
+                    waktu: serverTimestamp()
+                });
+
+                input.value = "";
+                statusAlert.classList.remove('hidden');
+                setTimeout(() => statusAlert.classList.add('hidden'), 3000);
+            } catch (error) {
+                alert("Gagal mengirim pesan: " + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Kirim Pesan Anonim 🚀";
+            }
+        });
+
+        // 2. Fungsi Membaca Pesan Secara Real-Time
+        const q = query(messagesCol, orderBy("waktu", "desc"));
+        onSnapshot(q, (snapshot) => {
+            messagesList.innerHTML = "";
+            if (snapshot.empty) {
+                messagesList.innerHTML = '<p class="text-gray-400 text-sm text-center">Belum ada pesan masuk.</p>';
+                return;
+            }
+
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                // Mencegah serangan XSS dengan membuat elemen DOM secara aman
+                const card = document.createElement('div');
+                card.className = "bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm text-gray-800 text-sm break-words";
+                card.textContent = data.isi; 
+                messagesList.appendChild(card);
+            });
+        });
+    </script>
+</body>
+</html>
